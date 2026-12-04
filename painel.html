@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>STR · Painel de Rastreio Seguro</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='20' font-size='20'>🎄</text></svg>" />
+<style>
+  :root{
+    --pine:#07281c;
+    --green:#1c7a4f;
+    --green-2:#155e3d;
+    --red:#b3121c;
+    --gold:#e3bd63;
+    --gold-2:#c79a33;
+    --text:#eaf3ee;
+    --muted:rgba(234,243,238,.62);
+    --line:rgba(227,189,99,.22);
+    --card:rgba(9,34,24,.72);
+    --ok:#4ade80;
+    font-family:"Segoe UI",Inter,system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    min-height:100%;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 700px at 20% 0%, rgba(28,122,79,.32), transparent 60%),
+      radial-gradient(1000px 700px at 95% 100%, rgba(179,18,28,.2), transparent 60%),
+      linear-gradient(160deg,#04170f 0%, var(--pine) 45%, #051d13 100%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+  }
+  #snow{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  .garland{
+    position:fixed;top:0;left:0;right:0;height:3px;z-index:5;
+    background:linear-gradient(90deg,var(--red),var(--gold),var(--green),var(--red),var(--gold),var(--green));
+    background-size:300% 100%;animation:flow 12s linear infinite;
+    box-shadow:0 0 18px rgba(227,189,99,.5);
+  }
+  @keyframes flow{to{background-position:300% 0;}}
+
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20px 60px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 18px;margin-bottom:26px;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    backdrop-filter:blur(14px);
+    position:sticky;top:12px;z-index:4;
+  }
+  .tb-left{display:flex;align-items:center;gap:13px;min-width:0;}
+  .logo{
+    width:44px;height:44px;flex:0 0 auto;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(145deg,var(--green),var(--green-2));
+    border:1px solid var(--line);
+  }
+  .logo svg{width:26px;height:26px;}
+  .tb-title{font-size:.95rem;font-weight:800;letter-spacing:.4px;}
+  .tb-title span{color:var(--gold);}
+  .tb-sub{font-size:.7rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+  .tb-right{display:flex;align-items:center;gap:12px;}
+  .user-chip{
+    display:flex;align-items:center;gap:9px;
+    padding:7px 13px;border-radius:999px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    font-size:.78rem;max-width:280px;
+  }
+  .user-chip .avatar{
+    width:24px;height:24px;border-radius:50%;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--gold),var(--gold-2));
+    color:#04160e;font-weight:800;font-size:.72rem;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .user-chip .email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .btn-ghost{
+    height:40px;padding:0 16px;border-radius:11px;cursor:pointer;
+    background:rgba(179,18,28,.16);border:1px solid rgba(179,18,28,.4);
+    color:#ffd9d9;font-size:.78rem;font-weight:700;letter-spacing:.6px;
+    display:flex;align-items:center;gap:7px;transition:background .2s;
+    white-space:nowrap;
+  }
+  .btn-ghost:hover{background:rgba(179,18,28,.3);}
+  .btn-ghost svg{width:15px;height:15px;}
+
+  /* ---------- Cabeçalho da página ---------- */
+  .page-head{margin-bottom:24px;}
+  .xmas-badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 13px;border-radius:999px;
+    background:rgba(179,18,28,.18);border:1px solid rgba(179,18,28,.45);
+    color:#ffd9d9;font-size:.7rem;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;
+  }
+  .page-head h1{font-size:2rem;font-weight:800;margin:16px 0 8px;
+    background:linear-gradient(120deg,#fff 25%,var(--gold) 95%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  .page-head p{color:var(--muted);font-size:.92rem;}
+
+  /* ---------- Grid principal ---------- */
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;margin-bottom:22px;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:26px;backdrop-filter:blur(14px);position:relative;
+    animation:rise .45s ease both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+  .card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:1.8px;color:var(--muted);font-weight:700;margin-bottom:18px;}
+
+  /* Código de rastreio */
+  .code-card{display:flex;flex-direction:column;}
+  .code-display{
+    display:flex;justify-content:center;gap:14px;
+    padding:22px 10px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+    border:1px solid var(--line);
+  }
+  .code-group{
+    font-size:2.5rem;font-weight:800;letter-spacing:3px;
+    font-family:"SF Mono",Consolas,"Courier New",monospace;
+    color:var(--gold);
+    text-shadow:0 0 24px rgba(227,189,99,.35);
+  }
+  .code-label{text-align:center;color:var(--muted);font-size:.74rem;letter-spacing:1px;text-transform:uppercase;margin:14px 0 22px;}
+
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .btn{
+    height:46px;border-radius:12px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:.78rem;font-weight:700;letter-spacing:.5px;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);
+    transition:transform .12s,background .2s,border-color .2s;
+    white-space:nowrap;padding:0 10px;
+  }
+  .btn:hover{background:rgba(255,255,255,.12);}
+  .btn:active{transform:scale(.97);}
+  .btn svg{width:16px;height:16px;}
+  .btn.primary{background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#04160e;border-color:transparent;}
+  .btn.primary:hover{filter:brightness(1.06);}
+
+  /* QR */
+  .qr-zone{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .qr-frame{
+    width:224px;height:224px;border-radius:18px;flex:0 0 auto;
+    background:#fff;padding:12px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 16px 40px rgba(0,0,0,.4);
+    position:relative;
+  }
+  .qr-frame::after{
+    content:"";position:absolute;inset:-6px;border-radius:22px;
+    border:1px solid var(--line);pointer-events:none;
+  }
+  .qr-frame canvas,.qr-frame img{width:100%;height:100%;display:block;border-radius:6px;}
+  .qr-loading{color:#0b2e1a;font-size:.78rem;font-weight:600;}
+  .qr-cap{color:var(--muted);font-size:.76rem;text-align:center;max-width:260px;line-height:1.5;}
+
+  /* Detalhes */
+  .status-badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 14px;border-radius:999px;margin-bottom:20px;
+    background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.4);
+    color:var(--ok);font-size:.74rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+  }
+  .status-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .details{display:flex;flex-direction:column;}
+  .drow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px dashed rgba(255,255,255,.08);}
+  .drow:last-child{border-bottom:none;}
+  .drow dt{color:var(--muted);font-size:.78rem;flex:0 0 auto;}
+  .drow dd{font-size:.85rem;font-weight:600;text-align:right;}
+
+  /* Timeline */
+  .timeline{display:flex;flex-direction:column;gap:0;}
+  .tl-item{display:flex;gap:16px;position:relative;padding-bottom:22px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item:not(:last-child)::before{
+    content:"";position:absolute;left:11px;top:24px;bottom:0;width:2px;
+    background:rgba(227,189,99,.25);
+  }
+  .tl-dot{
+    width:24px;height:24px;border-radius:50%;flex:0 0 auto;z-index:1;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--green-2);border:2px solid var(--gold);
+  }
+  .tl-dot svg{width:12px;height:12px;color:var(--gold);}
+  .tl-body{flex:1;padding-top:1px;}
+  .tl-title{font-size:.88rem;font-weight:700;}
+  .tl-desc{font-size:.78rem;color:var(--muted);margin-top:3px;line-height:1.5;}
+  .tl-time{font-size:.72rem;color:var(--gold);margin-top:5px;letter-spacing:.3px;}
+
+  /* Footer */
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    margin-top:34px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);font-size:.76rem;}
+  .foot .seal{display:flex;align-items:center;gap:8px;}
+  .foot .seal svg{width:15px;height:15px;color:var(--ok);}
+
+  /* Toast */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    background:rgba(6,26,18,.96);border:1px solid var(--line);
+    padding:13px 20px;border-radius:12px;font-size:.82rem;z-index:60;
+    display:flex;align-items:center;gap:9px;
+    opacity:0;pointer-events:none;transition:.25s;box-shadow:0 14px 34px rgba(0,0,0,.5);
+    max-width:90vw;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .toast svg{width:16px;height:16px;color:var(--ok);flex:0 0 auto;}
+
+  /* Responsivo */
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr;}
+    .code-group{font-size:2rem;}
+    .user-chip .email{max-width:110px;}
+  }
+  @media (max-width:560px){
+    .wrap{padding:16px 12px 48px;}
+    .topbar{flex-wrap:wrap;}
+    .tb-sub{display:none;}
+    .card{padding:20px;}
+    .code-group{font-size:1.7rem;letter-spacing:2px;}
+    .code-display{gap:10px;}
+    .btns{grid-template-columns:1fr;}
+    .page-head h1{font-size:1.5rem;}
+    .user-chip{display:none;}
+  }
+
+  /* Impressão */
+  @media print{
+    body{background:#fff;color:#111;}
+    #snow,.garland,.topbar,.btns,.foot .seal{display:none !important;}
+    .card,.page-head h1,.code-display{border:1px solid #ccc;background:#fff !important;color:#111 !important;-webkit-text-fill-color:#111;}
+    .page-head h1{-webkit-text-fill-color:#111;}
+    .code-group{color:#8a6a1f !important;}
+    .muted,.tl-desc,.code-label,.qr-cap{color:#555 !important;}
+    .wrap{max-width:100%;}
+  }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="garland"></div>
+
+<div class="wrap">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#e3bd63" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l7 3v6c0 5-3.2 9.2-7 11-3.8-1.8-7-6-7-11V5l7-3z"/>
+          <path d="M12 7v8M8.5 9.2l7 3.6M15.5 9.2l-7 3.6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="tb-title">STR<span>.</span> Módulo de Segurança</div>
+        <div class="tb-sub">Painel de Rastreio</div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="user-chip">
+        <span class="avatar" id="avatar">O</span>
+        <span class="email" id="userEmail">operador@str.com.br</span>
+      </div>
+      <button class="btn-ghost" id="logoutBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        Sair
+      </button>
+    </div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <div class="page-head">
+    <span class="xmas-badge">✦ Operação Natal 2026</span>
+    <h1>Rastreio Seguro Emitido</h1>
+    <p id="headSub">QR Code e código de rastreio gerados com sucesso para a remessa.</p>
+  </div>
+
+  <!-- Grid -->
+  <div class="grid">
+    <!-- Código + QR -->
+    <section class="card code-card">
+      <h2>Código de Rastreio</h2>
+
+      <div class="code-display" id="codeDisplay">
+        <span class="code-group">000</span>
+        <span class="code-group">000</span>
+        <span class="code-group">000</span>
+      </div>
+      <div class="code-label">Código único de 9 dígitos · válido para consulta pública</div>
+
+      <div class="btns">
+        <button class="btn primary" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          Copiar código
+        </button>
+        <button class="btn" id="downloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 12l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Baixar QR Code
+        </button>
+        <button class="btn" id="printBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="6" y="13" width="12" height="8"/><path d="M6 17H3v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6h-3"/></svg>
+          Imprimir
+        </button>
+        <button class="btn" id="regenBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          Novo rastreio
+        </button>
+      </div>
+
+      <div class="qr-zone">
+        <div class="qr-frame" id="qrFrame">
+          <span class="qr-loading">Gerando QR Code…</span>
+        </div>
+        <div class="qr-cap">Aponte a câmera do leitor para validar a remessa no sistema STR.</div>
+      </div>
+    </section>
+
+    <!-- Detalhes -->
+    <section class="card details-card">
+      <h2>Dados da Remessa</h2>
+      <span class="status-badge"><span class="dot"></span> Rastreio Ativo</span>
+
+      <dl class="details" id="details">
+        <div class="drow"><dt>Remetente</dt><dd id="dRem">—</dd></div>
+        <div class="drow"><dt>Destinatário</dt><dd id="dDes">—</dd></div>
+        <div class="drow"><dt>Origem</dt><dd id="dOri">—</dd></div>
+        <div class="drow"><dt>Destino</dt><dd id="dDest">—</dd></div>
+        <div class="drow"><dt>Modalidade</dt><dd id="dMod">—</dd></div>
+        <div class="drow"><dt>Peso</dt><dd id="dPeso">—</dd></div>
+        <div class="drow"><dt>Volumes</dt><dd id="dVol">—</dd></div>
+        <div class="drow"><dt>Valor declarado</dt><dd id="dValor">—</dd></div>
+        <div class="drow"><dt>Prazo estimado</dt><dd id="dPrazo">—</dd></div>
+        <div class="drow"><dt>Selo de segurança</dt><dd id="dSelo">—</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <!-- Timeline -->
+  <section class="card">
+    <h2>Histórico de Rastreio</h2>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <!-- Footer -->
+  <div class="foot">
+    <span>© 2026 STR Logística · Central de Segurança · Operação Natal</span>
+    <span class="seal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 3v6c0 5-3.2 9.2-7 11-3.8-1.8-7-6-7-11V5l7-3z"/><path d="M9.5 12l2 2 3.5-3.5"/></svg>
+      Emissão auditada e criptografada
+    </span>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+  <span id="toastText">Feito</span>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Neve ---------- */
+  (function snow(){
+    var c = document.getElementById("snow");
+    if(!c || !c.getContext) return;
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var ctx = c.getContext("2d"), w, h, flakes = [];
+    function resize(){
+      w = c.width = window.innerWidth; h = c.height = window.innerHeight;
+      var n = Math.min(130, Math.round(w * h / 28000));
+      flakes = [];
+      for(var i=0;i<n;i++) flakes.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.8+0.6,s:Math.random()*0.6+0.25,d:Math.random()*0.5-0.25});
+    }
+    function loop(){
+      ctx.clearRect(0,0,w,h); ctx.fillStyle="rgba(255,255,255,.7)";
+      for(var i=0;i<flakes.length;i++){
+        var f=flakes[i];
+        ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill();
+        f.y+=f.s; f.x+=f.d;
+        if(f.y>h){f.y=-4;f.x=Math.random()*w;}
+        if(f.x>w)f.x=0; else if(f.x<0)f.x=w;
+      }
+      requestAnimationFrame(loop);
+    }
+    window.addEventListener("resize",resize); resize(); loop();
+  })();
+
+  /* ---------- Helpers ---------- */
+  function qs(name){
+    var m = new RegExp("[?&]"+name+"=([^&]*)").exec(window.location.search);
+    return m ? decodeURIComponent(m[1].replace(/\+/g," ")) : "";
+  }
+  function genCode(){ return String(Math.floor(100000000 + Math.random() * 900000000)); }
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function fmtDate(d){
+    return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+  function seedFrom(str){
+    var s = 0;
+    for(var i=0;i<str.length;i++) s = (s*31 + str.charCodeAt(i)) % 2147483647;
+    return s;
+  }
+  function makeRng(seed){
+    var s = seed % 2147483647; if(s<=0) s += 2147483646;
+    return function(){ s = (s*16807) % 2147483647; return (s-1)/2147483646; };
+  }
+  function pick(rng, arr){ return arr[Math.floor(rng()*arr.length)]; }
+
+  /* ---------- Dados ---------- */
+  var code = (qs("cod")||"").replace(/\D/g,"");
+  if(code.length !== 9){ code = genCode(); }
+  var email = qs("email") || "operador@str.com.br";
+
+  // Mantém a URL sempre consistente (permite recarregar sem perder o estado)
+  if(window.history && history.replaceState){
+    try{ history.replaceState(null,"","?cod="+code+"&email="+encodeURIComponent(email)); }catch(e){}
+  }
+
+  // Usuário
+  document.getElementById("userEmail").textContent = email;
+  document.getElementById("avatar").textContent = (email.charAt(0)||"O").toUpperCase();
+
+  // Código exibido (3 grupos)
+  var groups = document.querySelectorAll(".code-group");
+  groups[0].textContent = code.slice(0,3);
+  groups[1].textContent = code.slice(3,6);
+  groups[2].textContent = code.slice(6,9);
+  document.getElementById("headSub").textContent =
+    "QR Code e código " + code + " gerados com sucesso para a remessa.";
+
+  /* ---------- Detalhes da remessa (determinístico pelo código) ---------- */
+  var rng = makeRng(seedFrom(code));
+  var cidades = ["São Paulo/SP","Guarulhos/SP","Rio de Janeiro/RJ","Curitiba/PR","Belo Horizonte/MG","Porto Alegre/RS","Salvador/BA","Recife/PE","Fortaleza/CE","Manaus/AM","Brasília/DF","Campinas/SP"];
+  var modais = ["Aéreo Expresso","Rodoviário Seguro","Carga Refrigerada","Fracionado Premium"];
+  var remetentes = ["STR Distribuição S.A.","Natal Log Center","Centro de Distribuição STR","STR E-commerce Hub"];
+  var destinos = ["Centro de Triagem STR","Unidade Regional STR","Hub Logístico STR","Ponto de Coleta STR"];
+
+  var origem = pick(rng, cidades);
+  var destino = pick(rng, cidades);
+  if(destino === origem) destino = cidades[(cidades.indexOf(origem)+4) % cidades.length];
+
+  var peso = (rng()*40 + 1.2).toFixed(1).replace(".", ",");
+  var volumes = Math.max(1, Math.floor(rng()*5)+1);
+  var valor = (Math.floor(rng()*9000)+500);
+  var valorFmt = "R$ " + valor.toLocaleString("pt-BR") + ",00";
+  var modal = pick(rng, modais);
+  var selo = "STR-" + code.slice(0,3) + "-" + code.slice(6,9);
+
+  document.getElementById("dRem").textContent = pick(rng, remetentes) + " — " + origem;
+  document.getElementById("dDes").textContent = pick(rng, destinos) + " — " + destino;
+  document.getElementById("dOri").textContent = origem;
+  document.getElementById("dDest").textContent = destino;
+  document.getElementById("dMod").textContent = modal;
+  document.getElementById("dPeso").textContent = peso + " kg";
+  document.getElementById("dVol").textContent = volumes + (volumes > 1 ? " volumes" : " volume");
+  document.getElementById("dValor").textContent = valorFmt;
+  var hoje = new Date();
+  var prazo = new Date(hoje.getTime() + (3 + Math.floor(rng()*5)) * 86400000);
+  document.getElementById("dPrazo").textContent = fmtDate(prazo);
+  document.getElementById("dSelo").textContent = selo;
+
+  /* ---------- Timeline ---------- */
+  var tl = document.getElementById("timeline");
+  var agora = new Date();
+  var eventos = [
+    { t:"Rastreio seguro emitido", d:"QR Code e código " + code + " gerados pelo operador " + email + ".", quando: agora },
+    { t:"Remessa registrada no sistema", d: pick(rng, destinos) + " — " + origem + ".", quando: new Date(agora.getTime() - 11*60000) },
+    { t:"Coleta agendada", d:"Motorista designado para retirada na origem.", quando: new Date(agora.getTime() - 37*60000) }
+  ];
+  eventos.forEach(function(ev, i){
+    var item = document.createElement("div");
+    item.className = "tl-item";
+    item.innerHTML =
+      '<div class="tl-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>' +
+      '<div class="tl-body">' +
+        '<div class="tl-title">' + ev.t + '</div>' +
+        '<div class="tl-desc">' + ev.d + '</div>' +
+        '<div class="tl-time">' + fmtDate(ev.quando) + '</div>' +
+      '</div>';
+    tl.appendChild(item);
+  });
+
+  /* ---------- Toast ---------- */
+  var toastEl = document.getElementById("toast");
+  var toastText = document.getElementById("toastText");
+  var toastTimer = null;
+  function toast(msg){
+    toastText.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
+  }
+
+  /* ---------- QR Code ---------- */
+  var qrFrame = document.getElementById("qrFrame");
+  var qrText = "https://rastreio.strlog.com.br/t/" + code;
+  var qrCanvas = null;
+
+  function renderQRFallback(){
+    var img = document.createElement("img");
+    img.alt = "QR Code do rastreio " + code;
+    img.src = "https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data=" + encodeURIComponent(qrText);
+    img.onload = function(){ qrFrame.innerHTML = ""; qrFrame.appendChild(img); };
+    img.onerror = function(){
+      qrFrame.innerHTML = '<span class="qr-loading" style="text-align:center">Não foi possível gerar o QR Code.<br>Verifique sua conexão.</span>';
+    };
+  }
+
+  function renderQR(){
+    var tries = 0;
+    (function attempt(){
+      if(window.QRCode && typeof window.QRCode.toCanvas === "function"){
+        var canvas = document.createElement("canvas");
+        window.QRCode.toCanvas(canvas, qrText, {
+          width: 400, margin: 1,
+          color: { dark: "#0b2e1a", light: "#ffffff" },
+          errorCorrectionLevel: "M"
+        }, function(err){
+          if(err || !canvas.width){ renderQRFallback(); return; }
+          qrCanvas = canvas;
+          qrFrame.innerHTML = "";
+          qrFrame.appendChild(canvas);
+        });
+        return;
+      }
+      if(tries++ > 12){ renderQRFallback(); return; }
+      setTimeout(attempt, 150);
+    })();
+  }
+
+  /* ---------- Copiar (com fallback p/ file://) ---------- */
+  function copyCode(){
+    function legacy(){
+      var ta = document.createElement("textarea");
+      ta.value = code;
+      ta.setAttribute("readonly","");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, code.length);
+      var ok = false;
+      try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(function(){ toast("Código copiado: " + code); },
+        function(){ toast(legacy() ? "Código copiado: " + code : "Código: " + code); });
+    }else{
+      toast(legacy() ? "Código copiado: " + code : "Código: " + code);
+    }
+  }
+
+  /* ---------- Baixar QR ---------- */
+  function downloadQR(){
+    if(qrCanvas){
+      try{
+        var url = qrCanvas.toDataURL("image/png");
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "str-rastreio-" + code + ".png";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        toast("QR Code baixado");
+      }catch(e){ toast("Não foi possível baixar o QR Code"); }
+      return;
+    }
+    var img = qrFrame.querySelector("img");
+    if(img){ window.open(img.src, "_blank"); toast("Abra a imagem para salvar"); return; }
+    toast("QR Code ainda não está pronto");
+  }
+
+  /* ---------- Regenerar ---------- */
+  function regenerate(){
+    var novo = genCode();
+    window.location.href = "painel.html?cod=" + encodeURIComponent(novo) + "&email=" + encodeURIComponent(email);
+  }
+
+  /* ---------- Ações ---------- */
+  document.getElementById("copyBtn").addEventListener("click", copyCode);
+  document.getElementById("downloadBtn").addEventListener("click", downloadQR);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("regenBtn").addEventListener("click", regenerate);
+  document.getElementById("logoutBtn").addEventListener("click", function(){
+    window.location.href = "index.html";
+  });
+
+  /* ---------- Init QR ---------- */
+  renderQR();
+})();
+</script>
+</body>
+</html>
